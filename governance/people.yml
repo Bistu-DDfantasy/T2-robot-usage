@@ -16,3 +16,6 @@ people:
   - github: Bistu-DDfantasy
     name: 团队仓库账号
     roles: [maintainer]
+  - github: junlin2007
+    name: junlin2007
+    roles: [member]

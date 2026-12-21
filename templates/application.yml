@@ -1,0 +1,42 @@
+# 使用申请模板
+#
+# 1. 复制到 applications/<年>/<月>/<申请编号>.yml
+# 2. 删掉所有占位内容并按注释填写；不要保留尖括号
+# 3. 运行 python3 scripts/validate.py 并在 PR 中等待 CI
+#
+# 申请编号规则：YYYYMMDD-<小写英文短标题>，日期取 starts_at 在 +08:00 的日期。
+# 例：applications/2026/12/20261224-kick-v5c.yml，id 为 20261224-kick-v5c。
+# 时间必须带 +08:00 时区，且包含布置和收尾时间。
+
+schema_version: 1
+id: "20261224-kick-v5c"
+status: active                      # active | cancelled
+
+applicant: "your-github-username"    # 必须是 PR 作者，且在 people.yml 中有 member 角色
+robot: "T2-228"                      # T2-228 | T2-231 | T2-235，见 governance/robots.yml
+starts_at: "2026-12-24T14:00:00+08:00"
+ends_at: "2026-12-24T17:00:00+08:00"
+location: "可公开的场地名称或区域，例如：实验室足球测试区"
+
+purpose: |
+  写清楚：为什么要用、具体测什么、主要步骤、预期动作和已知风险。
+  例如：验证踢球动作在 T2 实机上的稳定性；先吊架保护、不放球测试，再落地测试。
+
+supervisor: "supervisor-github-username"  # 必须在 people.yml 中有 supervisor 角色，且不能是申请人
+firmware_version: "1.7.3.6"               # 实机当前固件版本，不要猜
+emergency_stop: "写明急停方式和执行人，例如：监督人保管遥控器，异常时立即急停并切阻尼"
+
+program:
+  repo: "https://github.com/owner/repo"   # 测试程序的 GitHub 仓库地址
+  branch: "main"                          # 分支
+  commit: "0000000000000000000000000000000000000000"  # 分支上实际要运行的完整 40 位 commit SHA
+  version: "v1.0"                         # 可选：tag 或人类可读的版本名
+
+safety_acknowledged: true             # 必须为 true
+
+# 可选备注
+# notes: "其他需要审核人知道的信息"
+
+# 只有取消申请时（status: cancelled）才填写下面两项，并删除/省略上面的 status: active
+# cancelled_at: "2026-12-24T10:00:00+08:00"
+# cancel_reason: "取消原因"

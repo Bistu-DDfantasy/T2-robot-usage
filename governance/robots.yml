@@ -1,0 +1,12 @@
+# T2 机器人登记表。机器人编号用于申请和冲突检查，序列号用于资产核对。
+schema_version: 1
+robots:
+  - id: T2-228
+    model: Booster T2
+    serial: "02022026080058"
+  - id: T2-231
+    model: Booster T2
+    serial: "02022026080061"
+  - id: T2-235
+    model: Booster T2
+    serial: "02022026080065"

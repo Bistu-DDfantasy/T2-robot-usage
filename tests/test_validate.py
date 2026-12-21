@@ -239,6 +239,17 @@ class ApplicationDocumentTests(unittest.TestCase):
         )
         self.assertTrue(any("重复" in e for e in errors), errors)
 
+    def test_legacy_supervisor_role_only_accepted_for_pr_base(self):
+        legacy_people = PEOPLE_YML.replace(
+            "roles: [member, maintainer]", "roles: [member, supervisor, maintainer]", 1
+        )
+        _, strict_errors = v.build_registry(legacy_people, ROBOTS_YML)
+        self.assertTrue(any("supervisor" in e for e in strict_errors), strict_errors)
+        _, migration_errors = v.build_registry(
+            legacy_people, ROBOTS_YML, allow_legacy_supervisor_role=True
+        )
+        self.assertEqual(migration_errors, [])
+
 
 class RepositoryValidationTests(unittest.TestCase):
     def setUp(self):

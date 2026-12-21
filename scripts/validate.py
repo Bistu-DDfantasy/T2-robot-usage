@@ -128,7 +128,9 @@ class Registry:
         return bool(person and role in person["roles"])
 
 
-def _parse_people(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
+def _parse_people(
+    data: Any, allow_legacy_supervisor_role: bool = False
+) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     errors: List[str] = []
     out: Dict[str, Dict[str, Any]] = {}
     label = "governance/people.yml"
@@ -169,7 +171,13 @@ def _parse_people(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
             role_strings = [r for r in roles if isinstance(r, str)]
             if len(role_strings) != len(roles):
                 errors.append("%s: roles 只能包含字符串" % item)
-            bad_roles = sorted(set(role_strings) - ALLOWED_ROLES)
+            # v1.0 of people.yml had a separate "supervisor" role. It is no
+            # longer part of the model, but an existing main branch must stay
+            # readable while a migration PR is being validated against it.
+            accepted_roles = set(ALLOWED_ROLES)
+            if allow_legacy_supervisor_role:
+                accepted_roles.add("supervisor")
+            bad_roles = sorted(set(role_strings) - accepted_roles)
             if bad_roles:
                 errors.append("%s: 不认识的 role：%s" % (item, ", ".join(bad_roles)))
             canonical_roles = set(role_strings) & ALLOWED_ROLES
@@ -233,11 +241,20 @@ def _parse_robots(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     return out, errors
 
 
-def build_registry(people_text: str, robots_text: str) -> Tuple[Registry, List[str]]:
+def build_registry(
+    people_text: str,
+    robots_text: str,
+    *,
+    allow_legacy_supervisor_role: bool = False,
+) -> Tuple[Registry, List[str]]:
     errors: List[str] = []
     people_data = parse_yaml_text(people_text, "governance/people.yml", errors)
     robots_data = parse_yaml_text(robots_text, "governance/robots.yml", errors)
-    people, people_errors = _parse_people(people_data) if people_data is not None else ({}, [])
+    people, people_errors = (
+        _parse_people(people_data, allow_legacy_supervisor_role)
+        if people_data is not None
+        else ({}, [])
+    )
     robots, robot_errors = _parse_robots(robots_data) if robots_data is not None else ({}, [])
     errors.extend(people_errors)
     errors.extend(robot_errors)
@@ -610,7 +627,12 @@ def validate_pull_request(
     robots_text = _git_show(root, base_sha, "governance/robots.yml")
     if people_text is None or robots_text is None:
         return errors + ["base 中缺少 governance/people.yml 或 governance/robots.yml。"]
-    base_registry, base_errors = build_registry(people_text, robots_text)
+    # The base branch can still have the v1.0 registry shape while a PR is
+    # migrating it to v1.1. Only the PR head is validated with the current
+    # strict role list.
+    base_registry, base_errors = build_registry(
+        people_text, robots_text, allow_legacy_supervisor_role=True
+    )
     errors.extend(base_errors)
 
     is_maintainer = base_registry.has_role(author, "maintainer")

@@ -6,6 +6,8 @@
 
 [![validate](https://github.com/Bistu-DDfantasy/T2-robot-usage/actions/workflows/validate.yml/badge.svg)](https://github.com/Bistu-DDfantasy/T2-robot-usage/actions/workflows/validate.yml)
 
+> **新成员，或想直接把说明交给 agent？** 从单文件入口 [`START_HERE.md`](START_HERE.md) 开始：成员能直接看懂，也包含可直接复制的提示词和 agent 执行摘要。
+
 ## 三台 T2
 
 | 机器人编号 | 序列号（SN） |
@@ -110,6 +112,7 @@ git push -u origin HEAD
 ## 目录
 
 ```text
+START_HERE.md                    成员与 agent 的单文件入口（从这里开始）
 README.md                        本文件：使用说明
 SPEC.md                          完整规范（具有约束力）
 AGENTS.md                        agent 入口

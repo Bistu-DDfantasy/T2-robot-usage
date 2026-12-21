@@ -142,3 +142,5 @@ python3 -m unittest discover -s tests -v
 ## 许可
 
 [MIT](LICENSE)
+
+<!-- temporary CI smoke-test marker; PR will be closed unmerged -->

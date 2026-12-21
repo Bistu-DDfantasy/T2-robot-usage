@@ -60,8 +60,8 @@ git push -u origin HEAD
 申请必须同时满足：
 
 1. GitHub Actions 的 `validate` 检查通过；
-2. 监督人在 PR 中确认（是仓库协作者就直接 **Approve**；否则在 PR 里明确评论同意）；
-3. 管理员（maintainer）把 PR **合并进 `main`**；
+2. 实验室负责人（maintainer / code owner）在 PR 中审核并 **Approve**；
+3. 实验室负责人把 PR **合并进 `main`**；
 4. 当前时间在申请批准的时段内，且机器人、地点、用途、程序 commit 均未超出批准内容。
 
 **打开 PR 不等于批准，CI 变绿也不等于批准。** 合并后 PR 分支自动删除。申请内容只在 `main` 上有效；`status: cancelled` 或时段结束即失效。
@@ -75,11 +75,10 @@ git push -u origin HEAD
 
 ## 谁可以申请
 
-- **申请人**：在 [`governance/people.yml`](governance/people.yml) 中登记为 `member` 的团队成员。
-- **监督人**：名单中登记为 `supervisor` 的成员，必须在批准时段内实际在场，不能是申请人本人。
-- **管理员（maintainer）**：维护规范与登记表、审核并合并 PR，可撤销申请。
+- **申请人（也是现场监督人）**：在 [`governance/people.yml`](governance/people.yml) 中登记为 `member` 的团队成员。本规范下，**谁申请，谁就是该次使用的现场监督人**；`supervisor` 字段必须填写自己的 GitHub 用户名，不需要另找监督人。
+- **实验室负责人（maintainer）**：审批并合并团队成员的申请，维护规范与登记表，可撤销申请。初始名单中 `Worril-224` 是实验室负责人（`member` + `maintainer`）；`Bistu-DDfantasy` 是团队仓库账号（`maintainer`，用于仓库技术维护）。其他成员需要先由负责人加入 `people.yml` 并赋予 `member` 角色，才能提交申请；名单以最新 `main` 为准。
 
-申请里**只需要填写负责的监督人**，不需要填写操作员、保护员、记录员。监督人根据测试风险决定现场需要哪些协助人员、防护和清场范围。初始人员名单见 [`governance/people.yml`](governance/people.yml)，正式启用前由管理员按实际分工调整。
+申请里**只需要填写负责的监督人一人**，而这个人就是申请人本人。不需要填写操作员、保护员、记录员；申请人根据测试风险决定现场还需要哪些协助人员、防护和清场范围。
 
 ## 申请里写什么
 
@@ -92,7 +91,7 @@ git push -u origin HEAD
 | 使用时间 | `starts_at`、`ends_at` | ISO 8601，必须带 `+08:00`；包含布置和收尾 |
 | 使用地点 | `location` | 可公开的场地名称或区域 |
 | 使用用途 | `purpose` | 目标、步骤、预期动作、风险 |
-| 监督人 | `supervisor` | 监督人的 GitHub 用户名，不能是申请人 |
+| 监督人 | `supervisor` | **必须与 `applicant` 相同**：申请人本人就是本次使用的现场监督人 |
 | 测试程序 | `program.repo`、`program.branch`、`program.commit` | GitHub 仓库地址、分支、**完整 40 位 commit SHA**；`program.version` 可选 |
 | 固件版本 | `firmware_version` | 实机当前版本，不要猜 |
 | 急停安排 | `emergency_stop` | 急停方式与执行人 |
@@ -103,7 +102,7 @@ git push -u origin HEAD
 ## 安全底线
 
 - **同一台机器人同一时间只允许一个程序给它发控制指令。** 开始前先停掉其他 controller / brain。
-- **监督人必须在场**，知道急停方式，有权暂停或叫停。监督人不能到场时不得开始。
+- **申请人本人（即监督人）必须在场**，知道急停方式，有权暂停或叫停。不能到场时不得开始，应取消或改期。
 - **本规范不授权刷机、升级/降级固件、恢复出厂、修改 kp/kd 等安全参数或绕过保护。** 这些操作需要另行专门审批。
 - 严格按批准的机器人、时段、地点、用途和 commit 执行。出现异常立即停止，不盲目重试。
 - 使用结束后 24 小时内在已合并的 PR 下评论回报结果与异常。事故立即上报，不得等 24 小时。
@@ -124,13 +123,13 @@ scripts/validate.py              本地与 CI 共用校验器
 tests/                           校验器测试
 .github/workflows/validate.yml   GitHub Actions 校验
 .github/pull_request_template.md PR 模板
-.github/CODEOWNERS               管理员审核
+.github/CODEOWNERS               实验室负责人（code owner）审核
 ```
 
 ## 维护者
 
-- 修改规范、登记表、skill 或脚本，也走 PR；适用分支保护，需要管理员审核。
-- 校验器的自动检查覆盖格式、登记信息、作者身份、分支命名、时间冲突和提前量。代码内容是否正确、现场是否安全仍需监督人和管理员人工判断。
+- 修改规范、登记表、skill 或脚本，也走 PR；适用分支保护，需要实验室负责人（maintainer）审核。
+- 校验器的自动检查覆盖格式、登记信息、作者身份、监督人等于申请人、分支命名、时间冲突和提前量。代码内容是否正确、现场是否安全仍需实验室负责人人工判断。
 - 本地自测：
 
 ```bash

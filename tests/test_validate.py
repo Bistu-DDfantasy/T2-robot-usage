@@ -22,13 +22,13 @@ people:
     roles: [member]
   - github: bob
     name: Bob
-    roles: [member, supervisor, maintainer]
+    roles: [member, maintainer]
   - github: carol
     name: Carol
-    roles: [member, supervisor]
+    roles: [member]
   - github: dave
     name: Dave
-    roles: [member, maintainer]
+    roles: [member]
   - github: erin
     name: Erin
     roles: [member]
@@ -63,9 +63,9 @@ def make_app(**overrides):
         "ends_at": "2027-01-15T17:00:00+08:00",
         "location": "实验室足球测试区",
         "purpose": "验证踢球动作在实机上的稳定性，按现场手册分级测试。",
-        "supervisor": "bob",
+        "supervisor": "alice",
         "firmware_version": "1.7.3.6",
-        "emergency_stop": "监督人保管遥控器，异常时立即急停并切阻尼。",
+        "emergency_stop": "申请人保管遥控器，异常时立即急停并切阻尼。",
         "program": {
             "repo": "https://github.com/example/t2-test",
             "branch": "main",
@@ -118,29 +118,19 @@ class ApplicationDocumentTests(unittest.TestCase):
     def test_safety_ack_must_be_true(self):
         self.assertHasError(self.check(make_app(safety_acknowledged=False)), "safety_acknowledged")
 
-    def test_supervisor_cannot_be_applicant(self):
-        # alice is not a supervisor; make her one in a custom registry to isolate the equality rule.
-        registry, errors = v.build_registry(
-            PEOPLE_YML.replace("roles: [member]\n", "roles: [member, supervisor]\n", 1), ROBOTS_YML
-        )
-        self.assertEqual(errors, [])
-        doc = make_app(supervisor="alice")
-        errors = v.validate_application_doc(doc, APP_PATH, registry)
-        self.assertHasError(errors, "supervisor 不能与 applicant 是同一人")
+    def test_supervisor_must_equal_applicant(self):
+        self.assertHasError(self.check(make_app(supervisor="bob")), "supervisor 必须等于 applicant")
 
-    def test_supervisor_needs_supervisor_role(self):
-        self.assertHasError(self.check(make_app(supervisor="dave")), "没有 supervisor 角色")
-
-    def test_supervisor_must_exist(self):
-        self.assertHasError(self.check(make_app(supervisor="nobody")), "不在 governance/people.yml")
+    def test_supervisor_must_be_valid_handle(self):
+        self.assertHasError(self.check(make_app(supervisor="not a handle")), "supervisor 必须是有效的 GitHub 用户名")
 
     def test_applicant_needs_member_role(self):
         registry, errors = v.build_registry(
-            PEOPLE_YML + "  - github: outsider\n    name: Outsider\n    roles: [supervisor]\n",
+            PEOPLE_YML + "  - github: outsider\n    name: Outsider\n    roles: [maintainer]\n",
             ROBOTS_YML,
         )
         self.assertEqual(errors, [])
-        doc = make_app(applicant="outsider")
+        doc = make_app(applicant="outsider", supervisor="outsider")
         errors = v.validate_application_doc(doc, APP_PATH, registry)
         self.assertHasError(errors, "没有 member 角色")
 
@@ -248,6 +238,17 @@ class ApplicationDocumentTests(unittest.TestCase):
             ROBOTS_YML,
         )
         self.assertTrue(any("重复" in e for e in errors), errors)
+
+    def test_legacy_supervisor_role_only_accepted_for_pr_base(self):
+        legacy_people = PEOPLE_YML.replace(
+            "roles: [member, maintainer]", "roles: [member, supervisor, maintainer]", 1
+        )
+        _, strict_errors = v.build_registry(legacy_people, ROBOTS_YML)
+        self.assertTrue(any("supervisor" in e for e in strict_errors), strict_errors)
+        _, migration_errors = v.build_registry(
+            legacy_people, ROBOTS_YML, allow_legacy_supervisor_role=True
+        )
+        self.assertEqual(migration_errors, [])
 
 
 class RepositoryValidationTests(unittest.TestCase):
@@ -382,6 +383,13 @@ class PullRequestValidationTests(unittest.TestCase):
         errors = self.validate_pr(root, base, author="carol")
         self.assertHasError(errors, "applicant 必须等于 PR 作者")
 
+    def test_supervisor_must_be_applicant_in_pr(self):
+        root, base = self.make_base()
+        self.write(root, APP_PATH, dump(make_app(supervisor="bob")))
+        self.commit_on_branch(root, "apply/alice/20270115-kick-test")
+        errors = self.validate_pr(root, base)
+        self.assertHasError(errors, "supervisor 必须等于 applicant")
+
     def test_branch_naming(self):
         root, base = self.make_base()
         self.write(root, APP_PATH, dump(make_app()))
@@ -390,13 +398,13 @@ class PullRequestValidationTests(unittest.TestCase):
         self.assertHasError(errors, "分支名必须是 apply/alice/20270115-kick-test")
 
     def test_non_member_cannot_apply(self):
-        people = PEOPLE_YML + "  - github: outsider\n    name: Outsider\n    roles: [supervisor]\n"
+        people = PEOPLE_YML + "  - github: outsider\n    name: Outsider\n    roles: [maintainer]\n"
         root, base = self.make_base()
         (root / "governance" / "people.yml").write_text(people, encoding="utf-8")
         self.git(root, "add", "-A")
         self.git(root, "commit", "-m", "add outsider")
         base = self.git(root, "rev-parse", "HEAD")
-        self.write(root, APP_PATH, dump(make_app(applicant="outsider")))
+        self.write(root, APP_PATH, dump(make_app(applicant="outsider", supervisor="outsider")))
         self.commit_on_branch(root, "apply/outsider/20270115-kick-test")
         errors = self.validate_pr(root, base, author="outsider", head_ref="apply/outsider/20270115-kick-test")
         self.assertHasError(errors, "没有 member 角色")
@@ -474,7 +482,7 @@ class PullRequestValidationTests(unittest.TestCase):
 
     def test_cannot_change_applicant_field(self):
         root, base = self.make_base({APP_PATH: make_app()})
-        changed = make_app(applicant="bob")
+        changed = make_app(applicant="bob", supervisor="bob")
         self.write(root, APP_PATH, dump(changed))
         self.commit_on_branch(root, "apply/bob/20270115-kick-test")
         errors = self.validate_pr(root, base, author="bob")

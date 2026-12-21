@@ -28,7 +28,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised only without deps
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-ALLOWED_ROLES = {"member", "supervisor", "maintainer"}
+ALLOWED_ROLES = {"member", "maintainer"}
 HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 ROBOT_ID_RE = re.compile(r"^T2-[0-9]{3}$")
 SERIAL_RE = re.compile(r"^[0-9]{8,32}$")
@@ -128,7 +128,9 @@ class Registry:
         return bool(person and role in person["roles"])
 
 
-def _parse_people(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
+def _parse_people(
+    data: Any, allow_legacy_supervisor_role: bool = False
+) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     errors: List[str] = []
     out: Dict[str, Dict[str, Any]] = {}
     label = "governance/people.yml"
@@ -169,7 +171,13 @@ def _parse_people(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
             role_strings = [r for r in roles if isinstance(r, str)]
             if len(role_strings) != len(roles):
                 errors.append("%s: roles 只能包含字符串" % item)
-            bad_roles = sorted(set(role_strings) - ALLOWED_ROLES)
+            # v1.0 of people.yml had a separate "supervisor" role. It is no
+            # longer part of the model, but an existing main branch must stay
+            # readable while a migration PR is being validated against it.
+            accepted_roles = set(ALLOWED_ROLES)
+            if allow_legacy_supervisor_role:
+                accepted_roles.add("supervisor")
+            bad_roles = sorted(set(role_strings) - accepted_roles)
             if bad_roles:
                 errors.append("%s: 不认识的 role：%s" % (item, ", ".join(bad_roles)))
             canonical_roles = set(role_strings) & ALLOWED_ROLES
@@ -181,8 +189,8 @@ def _parse_people(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     if out:
         if not any("maintainer" in p["roles"] for p in out.values()):
             errors.append("%s: 至少需要一名 maintainer（管理员）" % label)
-        if not any("supervisor" in p["roles"] for p in out.values()):
-            errors.append("%s: 至少需要一名 supervisor（监督人）" % label)
+        if not any("member" in p["roles"] for p in out.values()):
+            errors.append("%s: 至少需要一名 member（团队成员）" % label)
     return out, errors
 
 
@@ -233,11 +241,20 @@ def _parse_robots(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     return out, errors
 
 
-def build_registry(people_text: str, robots_text: str) -> Tuple[Registry, List[str]]:
+def build_registry(
+    people_text: str,
+    robots_text: str,
+    *,
+    allow_legacy_supervisor_role: bool = False,
+) -> Tuple[Registry, List[str]]:
     errors: List[str] = []
     people_data = parse_yaml_text(people_text, "governance/people.yml", errors)
     robots_data = parse_yaml_text(robots_text, "governance/robots.yml", errors)
-    people, people_errors = _parse_people(people_data) if people_data is not None else ({}, [])
+    people, people_errors = (
+        _parse_people(people_data, allow_legacy_supervisor_role)
+        if people_data is not None
+        else ({}, [])
+    )
     robots, robot_errors = _parse_robots(robots_data) if robots_data is not None else ({}, [])
     errors.extend(people_errors)
     errors.extend(robot_errors)
@@ -407,14 +424,8 @@ def validate_application_doc(doc: Any, rel_path: str, registry: Registry) -> Lis
     if "supervisor" in doc:
         if not isinstance(supervisor, str) or not HANDLE_RE.fullmatch(supervisor):
             err("supervisor 必须是有效的 GitHub 用户名")
-        else:
-            person = registry.person(supervisor)
-            if person is None:
-                err("监督人 %s 不在 governance/people.yml 中" % supervisor)
-            elif "supervisor" not in person["roles"]:
-                err("监督人 %s 没有 supervisor 角色" % supervisor)
-            if isinstance(applicant, str) and applicant.lower() == supervisor.lower():
-                err("supervisor 不能与 applicant 是同一人")
+        elif isinstance(applicant, str) and applicant.lower() != supervisor.lower():
+            err("supervisor 必须等于 applicant：申请人本人就是本次使用的现场监督人")
 
     if "robot" in doc:
         robot = doc.get("robot")
@@ -616,7 +627,12 @@ def validate_pull_request(
     robots_text = _git_show(root, base_sha, "governance/robots.yml")
     if people_text is None or robots_text is None:
         return errors + ["base 中缺少 governance/people.yml 或 governance/robots.yml。"]
-    base_registry, base_errors = build_registry(people_text, robots_text)
+    # The base branch can still have the v1.0 registry shape while a PR is
+    # migrating it to v1.1. Only the PR head is validated with the current
+    # strict role list.
+    base_registry, base_errors = build_registry(
+        people_text, robots_text, allow_legacy_supervisor_role=True
+    )
     errors.extend(base_errors)
 
     is_maintainer = base_registry.has_role(author, "maintainer")
@@ -767,7 +783,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print("OK: T2 robot usage validation passed.")
     if args.pr:
-        print("提示：CI 通过只表示自动校验通过；仍需要监督人确认和管理员合并后才生效。")
+        print("提示：CI 通过只表示自动校验通过；仍需要实验室负责人（maintainer / code owner）批准并合并后才生效。")
     return 0
 
 

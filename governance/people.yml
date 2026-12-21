@@ -1,19 +1,18 @@
-# 人员与角色登记表。仅管理员（maintainer）可以通过 PR 修改本文件。
+# 人员与角色登记表。仅实验室负责人（maintainer）可以通过 PR 修改本文件。
 #
 # 角色：
-#   member      - 团队成员，可以提交使用申请
-#   supervisor  - 有资格的监督人，可以被填写为申请的监督人
-#   maintainer  - 仓库管理员，可以审核、合并 PR，维护规则和登记表
+#   member      - 团队成员，可以提交使用申请；申请人本人就是该次使用的现场监督人
+#   maintainer  - 实验室负责人 / 仓库管理员（审批人），审核并合并 PR，维护规则和登记表
 #
-# 初始名单只登记了创建仓库时已知的两个账号。正式启用前，管理员应按团队
-# 实际情况调整姓名和角色：监督人应当是能够实际到场的负责人，不建议长期
-# 使用共享账号担任。修改本文件本身也需要走 PR。
+# 本规范没有单独的 supervisor 角色或监督人名单：申请的 supervisor 字段必须
+# 等于 applicant，谁申请谁负责现场监督。其他团队成员由实验室负责人通过 PR
+# 加入 member 角色后才能提交申请。修改本文件本身也需要走 PR。
 #
 schema_version: 1
 people:
   - github: Worril-224
     name: Worril
-    roles: [member, supervisor, maintainer]
+    roles: [member, maintainer]
   - github: Bistu-DDfantasy
-    name: 团队账号
-    roles: [member, supervisor, maintainer]
+    name: 团队仓库账号
+    roles: [maintainer]

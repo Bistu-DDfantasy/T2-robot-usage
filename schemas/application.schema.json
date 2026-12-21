@@ -73,7 +73,7 @@
     "supervisor": {
       "type": "string",
       "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
-      "description": "负责的监督人的 GitHub 用户名。必须在 governance/people.yml 中具有 supervisor 角色，且不能与申请人相同。"
+      "description": "现场监督人的 GitHub 用户名。必须等于 applicant：申请人本人就是本次使用期间的现场监督人；没有单独的监督人名单。"
     },
     "firmware_version": {
       "type": "string",

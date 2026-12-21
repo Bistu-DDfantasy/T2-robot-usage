@@ -22,9 +22,9 @@ purpose: |
   写清楚：为什么要用、具体测什么、主要步骤、预期动作和已知风险。
   例如：验证踢球动作在 T2 实机上的稳定性；先吊架保护、不放球测试，再落地测试。
 
-supervisor: "supervisor-github-username"  # 必须在 people.yml 中有 supervisor 角色，且不能是申请人
+supervisor: "your-github-username"        # 必须与 applicant 相同：申请人本人就是现场监督人
 firmware_version: "1.7.3.6"               # 实机当前固件版本，不要猜
-emergency_stop: "写明急停方式和执行人，例如：监督人保管遥控器，异常时立即急停并切阻尼"
+emergency_stop: "写明急停方式和执行人，例如：申请人保管遥控器，异常时立即急停并切阻尼"
 
 program:
   repo: "https://github.com/owner/repo"   # 测试程序的 GitHub 仓库地址

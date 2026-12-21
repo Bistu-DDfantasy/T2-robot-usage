@@ -28,7 +28,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised only without deps
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-ALLOWED_ROLES = {"member", "supervisor", "maintainer"}
+ALLOWED_ROLES = {"member", "maintainer"}
 HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 ROBOT_ID_RE = re.compile(r"^T2-[0-9]{3}$")
 SERIAL_RE = re.compile(r"^[0-9]{8,32}$")
@@ -181,8 +181,8 @@ def _parse_people(data: Any) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
     if out:
         if not any("maintainer" in p["roles"] for p in out.values()):
             errors.append("%s: 至少需要一名 maintainer（管理员）" % label)
-        if not any("supervisor" in p["roles"] for p in out.values()):
-            errors.append("%s: 至少需要一名 supervisor（监督人）" % label)
+        if not any("member" in p["roles"] for p in out.values()):
+            errors.append("%s: 至少需要一名 member（团队成员）" % label)
     return out, errors
 
 
@@ -407,14 +407,8 @@ def validate_application_doc(doc: Any, rel_path: str, registry: Registry) -> Lis
     if "supervisor" in doc:
         if not isinstance(supervisor, str) or not HANDLE_RE.fullmatch(supervisor):
             err("supervisor 必须是有效的 GitHub 用户名")
-        else:
-            person = registry.person(supervisor)
-            if person is None:
-                err("监督人 %s 不在 governance/people.yml 中" % supervisor)
-            elif "supervisor" not in person["roles"]:
-                err("监督人 %s 没有 supervisor 角色" % supervisor)
-            if isinstance(applicant, str) and applicant.lower() == supervisor.lower():
-                err("supervisor 不能与 applicant 是同一人")
+        elif isinstance(applicant, str) and applicant.lower() != supervisor.lower():
+            err("supervisor 必须等于 applicant：申请人本人就是本次使用的现场监督人")
 
     if "robot" in doc:
         robot = doc.get("robot")
@@ -767,7 +761,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print("OK: T2 robot usage validation passed.")
     if args.pr:
-        print("提示：CI 通过只表示自动校验通过；仍需要监督人确认和管理员合并后才生效。")
+        print("提示：CI 通过只表示自动校验通过；仍需要实验室负责人（maintainer / code owner）批准并合并后才生效。")
     return 0
 
 
